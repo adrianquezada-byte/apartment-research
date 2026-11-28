@@ -49,6 +49,8 @@ a.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--acce
 .mk{width:46px;height:46px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 13px/1.1 "Segoe UI",system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff}
 .mk small{font-weight:400;font-size:11px}
 .mk.ok{background:#2d7a4b}.mk.warn{background:#b5651d}.mk.no{background:#fff;color:#333;border-color:#a33a3a}
+.hint{font-size:.85rem;color:var(--muted);margin-top:8px}
+.hint b{color:var(--warn)}
 .nomap{padding:24px;text-align:center;color:var(--muted)}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
@@ -64,7 +66,7 @@ a.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--acce
     <input type="range" id="rent" min="12000" max="60000" step="1000" value="28000"></div>
   <div><label for="area">Superficie mínima: <span class="val" id="areaV"></span></label>
     <input type="range" id="area" min="20" max="140" step="5" value="55"></div>
-  <div><label>Habitaciones</label><div class="chips" id="rooms" role="group" aria-label="Habitaciones"></div></div>
+  <div><label>Habitaciones</label><div class="chips" id="rooms" role="group" aria-label="Habitaciones"></div><div class="hint" id="hint"></div></div>
   <div><label>Qué priorizas</label><div class="chips" id="prio" role="group" aria-label="Prioridades"></div></div>
 </section>
 
@@ -93,8 +95,9 @@ var D=[
 var PR=[["tranquilo","Tranquilo y verde"],["vida","Vida y ocio"],["familia","Familiar"],["transporte","Buen transporte"],["barato","Precio bajo"]];
 var RM=[["1","1 hab."],["2","2 hab."],["3","3 hab."],["4","4+ hab."]];
 var S={rooms:"2",prio:{}};
+var TYP={"1":[30,22,40,"1+kk o 1+1"],"2":[50,40,65,"2+kk o 2+1"],"3":[70,55,90,"3+kk o 3+1"],"4":[95,75,140,"4+kk, 4+1 o m\u00e1s grande"]};
 var rent=document.getElementById("rent"),area=document.getElementById("area");
-var DISP={"1":["1%2Bkk","1%2B1"],"2":["2%2Bkk","2%2B1"],"3":["3%2Bkk","3%2B1"],"4":["4%2Bkk","4%2B1"]};
+var DISP={"1":["1%2Bkk","1%2B1"],"2":["2%2Bkk","2%2B1"],"3":["3%2Bkk","3%2B1"],"4":["4%2Bkk","4%2B1","5%2Bkk","5%2B1"]};
 function fmt(n){return n.toLocaleString("es-ES")+" CZK"}
 function chips(id,arr,multi){
  var el=document.getElementById(id);
@@ -103,7 +106,7 @@ function chips(id,arr,multi){
   b.setAttribute("aria-pressed",multi?"false":String(a[0]===S.rooms));
   b.onclick=function(){
    if(multi){S.prio[a[0]]=!S.prio[a[0]];b.setAttribute("aria-pressed",String(!!S.prio[a[0]]))}
-   else{S.rooms=a[0];[].forEach.call(el.children,function(c){c.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")}
+   else{S.rooms=a[0];area.value=TYP[a[0]][0];[].forEach.call(el.children,function(c){c.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")}
    render();
   };
   el.appendChild(b);
@@ -119,6 +122,8 @@ function render(){
  var r=+rent.value,a=+area.value,rooms=S.rooms;
  document.getElementById("rentV").textContent=fmt(r);
  document.getElementById("areaV"). textContent=a+" m²";
+ var T=TYP[rooms],low=a<T[1];
+ document.getElementById("hint").innerHTML="Busca: <b style=\"color:var(--ink)\">"+T[3]+"</b>. Lo habitual: "+T[1]+"\u2013"+T[2]+" m²."+(low?" <b>Con "+a+" m² es poco para esa disposición.</b>":"");
  var picks=PR.filter(function(p){return S.prio[p[0]]}).map(function(p){return p[0]});
  var rows=D.map(function(d){
   var est=Math.round(d.p*a/100)*100;
@@ -161,3 +166,4 @@ chips("rooms",RM,false);chips("prio",PR,true);render();
 </script>
 </body>
 </html>
+
