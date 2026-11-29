@@ -52,6 +52,15 @@ a.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--acce
 .hint{font-size:.85rem;color:var(--muted);margin-top:8px}
 .hint b{color:var(--warn)}
 .nomap{padding:24px;text-align:center;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:600;font-size:1.05rem;padding:10px 16px;min-height:44px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.full{grid-column:1/-1}
+input[type=search]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;margin-bottom:8px}
+.calc{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end}
+.big{font:700 clamp(1.6rem,5vw,2.2rem)/1.1 Georgia,serif;color:var(--accent)}
+.small{font-size:.9rem;color:var(--muted)}
+button.btn{border:0;cursor:pointer;font:inherit;padding:10px 14px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;min-height:44px}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -59,8 +68,14 @@ a.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--acce
 <body>
 <main>
 <h1>Casa en Praga</h1>
-<p class="sub">Dime cuánto quieres pagar, cuánto espacio necesitas y qué ambiente buscas. Te muestro qué barrios encajan y te llevo a los portales con la búsqueda preparada.</p>
+<p class="sub">Encuentra dónde vivir y de qué trabajar en Praga. Elige tus criterios y te llevo a los portales con la búsqueda preparada.</p>
 
+<div class="tabs" role="tablist" aria-label="Secciones">
+  <button type="button" role="tab" id="t-casa" aria-controls="tab-casa" aria-selected="true">Departamento</button>
+  <button type="button" role="tab" id="t-trabajo" aria-controls="tab-trabajo" aria-selected="false">Trabajo</button>
+</div>
+
+<div id="tab-casa" role="tabpanel" aria-labelledby="t-casa">
 <section class="panel" aria-label="Tus criterios">
   <div><label for="rent">Renta máxima: <span class="val" id="rentV"></span></label>
     <input type="range" id="rent" min="12000" max="60000" step="1000" value="28000"></div>
@@ -76,6 +91,32 @@ a.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--acce
 <div class="list" id="list"></div>
 
 <p class="note">Los precios por m² son estimaciones orientativas de alquiler mensual sin gastos (servicios y energía suelen sumar 3.000–6.000 CZK). Varían según el edificio y el estado. Verifica siempre en los anuncios actuales. Los enlaces abren la búsqueda en cada portal; si algún filtro no se aplica, ajústalo allí.</p>
+</div>
+
+<div id="tab-trabajo" role="tabpanel" aria-labelledby="t-trabajo" hidden>
+<section class="panel" aria-label="Qué trabajo buscas">
+  <div class="full"><label for="q">Puesto o palabras clave</label>
+    <input type="search" id="q" placeholder="p. ej. customer service, developer, barista" autocomplete="off">
+    <div class="chips" id="sect" role="group" aria-label="Ideas rápidas"></div></div>
+  <div><label>Idioma de trabajo</label><div class="chips" id="jlang" role="group" aria-label="Idioma"></div></div>
+  <div><label>Modalidad</label><div class="chips" id="jmode" role="group" aria-label="Modalidad"></div></div>
+  <div><label>Jornada</label><div class="chips" id="jtime" role="group" aria-label="Jornada"></div></div>
+</section>
+
+<h2>Ofertas en Praga</h2>
+<p class="summary" id="jsum"></p>
+<div class="list" id="jlist"></div>
+
+<h2>¿Cuánta renta te puedes permitir?</h2>
+<section class="panel calc" aria-label="Sueldo y renta">
+  <div><label for="sal">Sueldo bruto mensual: <span class="val" id="salV"></span></label>
+    <input type="range" id="sal" min="25000" max="200000" step="1000" value="55000"></div>
+  <div><div class="small">Neto aproximado</div><div class="big" id="net"></div></div>
+  <div><div class="small">Renta recomendada (35% del neto)</div><div class="big" id="rec"></div></div>
+  <div><button type="button" class="btn" id="useRent">Buscar departamento con esta renta</button></div>
+</section>
+<p class="note">El neto es una estimación para un empleado en Chequia: descuenta seguro social (7,1%), salud (4,5%) e impuesto sobre la renta (15%, 23% en la parte alta) con la deducción básica por contribuyente. No incluye otras deducciones ni hijos. Muchas ofertas en checo no indican idioma: si buscas en inglés o español, añadirlo a la búsqueda filtra mejor.</p>
+</div>
 </main>
 
 <script>
@@ -95,7 +136,7 @@ var D=[
 var PR=[["tranquilo","Tranquilo y verde"],["vida","Vida y ocio"],["familia","Familiar"],["transporte","Buen transporte"],["barato","Precio bajo"]];
 var RM=[["1","1 hab."],["2","2 hab."],["3","3 hab."],["4","4+ hab."]];
 var S={rooms:"2",prio:{}};
-var TYP={"1":[30,22,40,"1+kk o 1+1"],"2":[50,40,65,"2+kk o 2+1"],"3":[70,55,90,"3+kk o 3+1"],"4":[95,75,140,"4+kk, 4+1 o m\u00e1s grande"]};
+var TYP={"1":[30,22,40,"1+kk o 1+1"],"2":[50,40,65,"2+kk o 2+1"],"3":[70,55,90,"3+kk o 3+1"],"4":[95,75,140,"4+kk, 4+1 o más grande"]};
 var rent=document.getElementById("rent"),area=document.getElementById("area");
 var DISP={"1":["1%2Bkk","1%2B1"],"2":["2%2Bkk","2%2B1"],"3":["3%2Bkk","3%2B1"],"4":["4%2Bkk","4%2B1","5%2Bkk","5%2B1"]};
 function fmt(n){return n.toLocaleString("es-ES")+" CZK"}
@@ -123,7 +164,7 @@ function render(){
  document.getElementById("rentV").textContent=fmt(r);
  document.getElementById("areaV"). textContent=a+" m²";
  var T=TYP[rooms],low=a<T[1];
- document.getElementById("hint").innerHTML="Busca: <b style=\"color:var(--ink)\">"+T[3]+"</b>. Lo habitual: "+T[1]+"\u2013"+T[2]+" m²."+(low?" <b>Con "+a+" m² es poco para esa disposición.</b>":"");
+ document.getElementById("hint").innerHTML="Busca: <b style=\"color:var(--ink)\">"+T[3]+"</b>. Lo habitual: "+T[1]+"–"+T[2]+" m²."+(low?" <b>Con "+a+" m² es poco para esa disposición.</b>":"");
  var picks=PR.filter(function(p){return S.prio[p[0]]}).map(function(p){return p[0]});
  var rows=D.map(function(d){
   var est=Math.round(d.p*a/100)*100;
@@ -148,7 +189,7 @@ var MAP=null,LAYER=null;
 function goTo(slug){var el=document.getElementById("d-"+slug);if(!el)return;el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(function(){el.classList.remove("flash")},1600)}
 function drawMap(rows){
  var box=document.getElementById("map");
- if(typeof L==="undefined"){box.innerHTML='<div class="nomap">No se pudo cargar el mapa. Revisa tu conexi\u00f3n a internet.</div>';return}
+ if(typeof L==="undefined"){box.innerHTML='<div class="nomap">No se pudo cargar el mapa. Revisa tu conexión a internet.</div>';return}
  if(!MAP){MAP=L.map(box,{scrollWheelZoom:false}).setView([50.082,14.44],12);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OpenStreetMap"}).addTo(MAP);
   LAYER=L.layerGroup().addTo(MAP)}
@@ -157,13 +198,71 @@ function drawMap(rows){
   var num=x.d.slug.split("-")[1];
   var ic=L.divIcon({className:"",iconSize:[46,46],iconAnchor:[23,23],html:'<div class="mk '+x.cls+'">P'+num+'<small>'+Math.round(x.est/1000)+'k</small></div>'});
   var m=L.marker(LL[x.d.slug],{icon:ic,title:x.d.n,keyboard:true}).addTo(LAYER);
-  m.bindPopup('<b>'+x.d.n+'</b><br>\u2248 '+fmt(x.est)+'/mes<br>'+x.st+'<br><a href="#d-'+x.d.slug+'" data-s="'+x.d.slug+'" class="gt">Ver ficha</a>');
+  m.bindPopup('<b>'+x.d.n+'</b><br>≈ '+fmt(x.est)+'/mes<br>'+x.st+'<br><a href="#d-'+x.d.slug+'" data-s="'+x.d.slug+'" class="gt">Ver ficha</a>');
   m.on("popupopen",function(e){var a=e.popup.getElement().querySelector(".gt");if(a)a.onclick=function(ev){ev.preventDefault();goTo(a.getAttribute("data-s"))}});
  });
 }
 rent.oninput=render;area.oninput=render;
 chips("rooms",RM,false);chips("prio",PR,true);render();
+
+// ---- Trabajo ----
+var J={lang:"any",mode:"any",time:"any"};
+var SECT=["Customer service","Developer","Marketing","Finance","Hospitality","Logistics","Teacher","Data analyst"];
+var JL=[["any","Cualquiera"],["en","Inglés"],["es","Español"]];
+var JM=[["any","Cualquiera"],["1","Presencial"],["3","Híbrido"],["2","Remoto"]];
+var JT=[["any","Cualquiera"],["F","Completa"],["P","Media jornada"]];
+var qIn=document.getElementById("q");
+function jchips(id,arr,key){
+ var el=document.getElementById(id);
+ el.innerHTML=arr.map(function(a){return '<button type="button" data-v="'+a[0]+'" aria-pressed="'+(J[key]===a[0])+'">'+a[1]+'</button>'}).join("");
+ [].forEach.call(el.children,function(b){b.onclick=function(){J[key]=b.getAttribute("data-v");[].forEach.call(el.children,function(c){c.setAttribute("aria-pressed",String(c===b))});renderJobs()}});
+}
+var sectEl=document.getElementById("sect");
+sectEl.innerHTML=SECT.map(function(s){return '<button type="button">'+s+'</button>'}).join("");
+[].forEach.call(sectEl.children,function(b){b.onclick=function(){qIn.value=b.textContent;renderJobs()}});
+function esc(s){return s.replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function renderJobs(){
+ var kw=qIn.value.trim();
+ var langW=J.lang==="en"?"English":J.lang==="es"?"Spanish":"";
+ var full=[kw,langW].filter(Boolean).join(" ");
+ var e=encodeURIComponent(full);
+ var li="https://www.linkedin.com/jobs/search/?keywords="+e+"&location="+encodeURIComponent("Prague, Czechia")+(J.mode!=="any"?"&f_WT="+J.mode:"")+(J.time!=="any"?"&f_JT="+J.time:"");
+ var indQ=[full,J.mode==="2"?"remote":""].filter(Boolean).join(" ");
+ var ind="https://cz.indeed.com/jobs?q="+encodeURIComponent(indQ)+"&l=Praha"+(J.time==="F"?"&jt=fulltime":J.time==="P"?"&jt=parttime":"");
+ var jcz="https://www.jobs.cz/prace/praha/"+(full?"?q%5B%5D="+e:"");
+ var P=[
+  {n:"LinkedIn Jobs",s:"La más usada por empresas internacionales en Praga. Aplica modalidad y jornada.",u:li},
+  {n:"Indeed Chequia",s:"Muchísimas ofertas de todo tipo, también hostelería, almacén y atención al cliente.",u:ind},
+  {n:"Jobs.cz",s:"El portal checo más grande. Muchas ofertas piden checo; filtra por idioma con la palabra clave.",u:jcz},
+  {n:"StartupJobs.cz",s:"Startups y tecnología, con muchas ofertas en inglés y en remoto. Escribe tu búsqueda allí.",u:"https://www.startupjobs.cz/nabidky"}
+ ];
+ var bits=[full?"«"+full+"»":"Todas las ofertas"];
+ if(J.mode!=="any")bits.push(JM.filter(function(m){return m[0]===J.mode})[0][1].toLowerCase());
+ if(J.time!=="any")bits.push(J.time==="F"?"jornada completa":"media jornada");
+ document.getElementById("jsum").textContent=bits.join(" · ")+" en Praga.";
+ document.getElementById("jlist").innerHTML=P.map(function(p){
+  return '<article class="card ok"><div class="top"><span class="name">'+p.n+'</span></div><div>'+p.s+'</div><div class="links"><a class="btn" href="'+esc(p.u)+'" target="_blank" rel="noopener">Ver ofertas</a></div></article>';
+ }).join("");
+}
+qIn.oninput=renderJobs;
+jchips("jlang",JL,"lang");jchips("jmode",JM,"mode");jchips("jtime",JT,"time");renderJobs();
+
+// Sueldo -> renta
+var sal=document.getElementById("sal");
+function netOf(g){var T=146900,tax=0.15*Math.min(g,T)+0.23*Math.max(0,g-T)-2570;return Math.round(g-g*0.116-Math.max(0,tax))}
+function recOf(g){return Math.round(netOf(g)*0.35/1000)*1000}
+function renderSal(){var g=+sal.value;document.getElementById("salV").textContent=fmt(g);document.getElementById("net").textContent=fmt(netOf(g));document.getElementById("rec").textContent=fmt(recOf(g))}
+sal.oninput=renderSal;renderSal();
+document.getElementById("useRent").onclick=function(){var v=Math.max(12000,Math.min(60000,recOf(+sal.value)));rent.value=v;render();location.hash="casa";showTab("casa");window.scrollTo({top:0,behavior:"smooth"})};
+
+// Pestañas
+function showTab(t){
+ ["casa","trabajo"].forEach(function(k){document.getElementById("tab-"+k).hidden=k!==t;document.getElementById("t-"+k).setAttribute("aria-selected",String(k===t))});
+ if(t==="casa"&&MAP)setTimeout(function(){MAP.invalidateSize()},0);
+}
+["casa","trabajo"].forEach(function(k){document.getElementById("t-"+k).onclick=function(){location.hash=k;showTab(k)}});
+function fromHash(){if(location.hash==="#trabajo")showTab("trabajo");else if(location.hash==="#casa"||location.hash==="")showTab("casa")}
+window.addEventListener("hashchange",fromHash);fromHash();
 </script>
 </body>
 </html>
-
